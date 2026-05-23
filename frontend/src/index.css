@@ -1,0 +1,77 @@
+/* ── Design System ──────────────────────────────────────────────────────────── */
+:root {
+  /* Palette: deep ink + warm parchment + electric teal */
+  --ink-950: #0a0a0f;
+  --ink-900: #111118;
+  --ink-800: #1a1a24;
+  --ink-700: #252533;
+  --ink-600: #33334a;
+  --ink-400: #6b6b8a;
+  --ink-300: #9898b8;
+  --ink-100: #d4d4e8;
+
+  --parchment-50: #faf8f3;
+  --parchment-100: #f5f0e8;
+  --parchment-200: #e8dfc8;
+  --parchment-300: #d4c89a;
+
+  --teal-500: #00d4b8;
+  --teal-400: #33ddc7;
+  --teal-300: #66e8d6;
+  --teal-glow: rgba(0, 212, 184, 0.15);
+
+  --amber-400: #f5a623;
+  --amber-300: #f7bc5c;
+
+  --danger: #ff6b6b;
+
+  /* Typography */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+
+  /* Spacing */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Reset ──────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--ink-950);
+  color: var(--parchment-50);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--ink-600); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-400); }
+
+/* ── Selection ──────────────────────────────────────────────────────────────── */
+::selection {
+  background: var(--teal-glow);
+  color: var(--teal-300);
+}
+
+/* ── Utility ────────────────────────────────────────────────────────────────── */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip: rect(0 0 0 0);
+  overflow: hidden;
+}
