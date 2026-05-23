@@ -1,171 +1,130 @@
-# DocMind — RAG Document Q&A
+# DocMind
 
-> Upload any PDF and have a conversation with it. Powered by LangChain, ChromaDB, and GPT-4o mini.
+A RAG-based document Q&A system. Upload a PDF and ask questions about it — the system retrieves the most relevant passages from your document and generates grounded answers with source references.
 
-![Status](https://img.shields.io/badge/status-day%201%20scaffold-teal)
-![Stack](https://img.shields.io/badge/stack-FastAPI%20%7C%20LangChain%20%7C%20React-blue)
+Built with FastAPI, LangChain, ChromaDB, and React.
 
 ---
 
-## Architecture
+## How it works
+
+1. **Upload** — PDF is parsed and split into overlapping text chunks
+2. **Embed** — Each chunk is converted to a vector using OpenAI's `text-embedding-3-small`
+3. **Store** — Vectors are persisted in ChromaDB, keyed to your session
+4. **Query** — Your question is embedded, top-K relevant chunks are retrieved, and GPT-4o mini generates an answer grounded in those chunks
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                        DocMind                              │
-│                                                             │
-│  ┌──────────────┐     ┌─────────────────────────────────┐   │
-│  │   React UI   │────▶│         FastAPI Backend          │   │
-│  │  (Vite/SPA)  │     │                                 │   │
-│  └──────────────┘     │  ┌───────────┐  ┌───────────┐  │   │
-│                        │  │ LangChain │  │  ChromaDB │  │   │
-│                        │  │   RAG     │──│  (vector  │  │   │
-│                        │  │  chain    │  │   store)  │  │   │
-│                        │  └─────┬─────┘  └───────────┘  │   │
-│                        │        │                        │   │
-│                        │  ┌─────▼─────┐                 │   │
-│                        │  │  OpenAI   │                 │   │
-│                        │  │ Embedding │                 │   │
-│                        │  │  + LLM    │                 │   │
-│                        │  └───────────┘                 │   │
-│                        └─────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
-```
-
-### RAG Pipeline (implemented Day 2+)
-
-```
-PDF Upload
-   │
-   ▼
-PyPDF loader → Text chunks (1000 tokens, 200 overlap)
-   │
-   ▼
-OpenAI text-embedding-3-small → Vectors
-   │
-   ▼
-ChromaDB (persisted per session)
-   │
-   ▼
-User question → Embed question → Top-K retrieval → LLM (GPT-4o mini)
-   │
-   ▼
-Answer + source page references
+PDF → PyPDF → Chunks → Embeddings → ChromaDB
+                                         │
+Question → Embed → Similarity Search ───┘
+                         │
+                    Top-K Chunks → GPT-4o mini → Answer + Sources
 ```
 
 ---
 
-## Quick Start
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite, Framer Motion |
+| Backend | FastAPI, Python 3.11 |
+| RAG | LangChain |
+| Vector store | ChromaDB |
+| Embeddings | OpenAI `text-embedding-3-small` |
+| LLM | GPT-4o mini |
+| Infra | Docker, Docker Compose |
+
+---
+
+## Getting started
 
 ### Prerequisites
-- Docker + Docker Compose
-- OpenAI API key (needed from Day 2 onward)
+
+- Docker and Docker Compose
+- An OpenAI API key
 
 ### Run locally
 
 ```bash
-# 1. Clone the repo
-git clone <your-repo-url>
+git clone https://github.com/yourusername/rag-doc-qa.git
 cd rag-doc-qa
 
-# 2. Set up environment
 cp backend/.env.example backend/.env
-# Edit backend/.env and add your OPENAI_API_KEY
+# Add your OPENAI_API_KEY to backend/.env
 
-# 3. Start everything (production build)
-docker compose up --build
-
-# OR for development with hot-reload:
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-- Frontend: http://localhost:3000 (prod) or http://localhost:5173 (dev)
-- Backend API: http://localhost:8000
-- API Docs: http://localhost:8000/docs
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8000 |
+| API docs (Swagger) | http://localhost:8000/docs |
+
+### Production build
+
+```bash
+docker compose up --build
+# Frontend served at http://localhost:3000
+```
 
 ---
 
-## Project Structure
+## Configuration
+
+All config is via environment variables. Copy `backend/.env.example` to `backend/.env`.
+
+| Variable | Default | Description |
+|---|---|---|
+| `OPENAI_API_KEY` | — | Required |
+| `LLM_MODEL` | `gpt-4o-mini` | OpenAI chat model |
+| `EMBEDDING_MODEL` | `text-embedding-3-small` | Embedding model |
+| `CHUNK_SIZE` | `1000` | Tokens per chunk |
+| `CHUNK_OVERLAP` | `200` | Overlap between chunks |
+| `TOP_K_RESULTS` | `4` | Chunks retrieved per query |
+| `CHROMA_PERSIST_DIR` | `./chroma_db` | Vector store path |
+
+---
+
+## API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/health` | Health check |
+| `POST` | `/upload` | Upload a PDF, returns `session_id` |
+| `POST` | `/chat` | Send a question, get an answer + sources |
+| `DELETE` | `/session/{id}` | Delete a session and its vectors |
+
+---
+
+## Project structure
 
 ```
 rag-doc-qa/
 ├── backend/
-│   ├── main.py          # FastAPI app + routes
-│   ├── config.py        # Pydantic settings
+│   ├── main.py          # FastAPI routes
+│   ├── config.py        # Settings (pydantic-settings)
 │   ├── requirements.txt
-│   ├── Dockerfile
-│   └── .env.example
+│   └── Dockerfile
 ├── frontend/
 │   ├── src/
 │   │   ├── App.jsx
-│   │   ├── api.js          # Axios API client
+│   │   ├── api.js
 │   │   ├── components/
 │   │   │   ├── FileUpload.jsx
 │   │   │   ├── ChatWindow.jsx
 │   │   │   └── MessageBubble.jsx
 │   │   └── hooks/
 │   │       └── useChat.js
-│   ├── index.html
 │   ├── vite.config.js
-│   ├── nginx.conf
 │   └── Dockerfile
-├── docker-compose.yml       # Production
-├── docker-compose.dev.yml   # Development (Vite HMR)
-└── README.md
+├── docker-compose.yml
+└── docker-compose.dev.yml
 ```
 
 ---
 
-## API Reference
+## License
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/health` | Health check |
-| POST | `/upload` | Upload PDF, returns `session_id` |
-| POST | `/chat` | Ask a question about the document |
-| DELETE | `/session/{id}` | Clear a session |
-
----
-
-## 7-Day Build Roadmap
-
-| Day | Focus | Key Commits |
-|-----|-------|-------------|
-| **Day 1** ✅ | Project scaffold | FastAPI stubs, React UI, Docker Compose, README |
-| **Day 2** | RAG Pipeline | LangChain PDF loader, ChromaDB embeddings, real `/chat` |
-| **Day 3** | Quality + UX | Source citations, page numbers, streaming responses |
-| **Day 4** | Pinecone option | Swap ChromaDB → Pinecone, env flag to choose |
-| **Day 5** | Auth + history | Session persistence, chat history, multi-doc support |
-| **Day 6** | Deployment | AWS Lambda (Mangum) or Render, CI/CD via GitHub Actions |
-| **Day 7** | Polish | Error handling, rate limiting, loading states, demo video |
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 18, Vite, Framer Motion |
-| Backend | FastAPI, Python 3.11 |
-| RAG Framework | LangChain |
-| Vector Store | ChromaDB (local) / Pinecone (cloud) |
-| Embeddings | OpenAI text-embedding-3-small |
-| LLM | GPT-4o mini |
-| Containerization | Docker, Docker Compose |
-| Deployment | AWS Lambda + API Gateway or Render |
-
----
-
-## Environment Variables
-
-See `backend/.env.example` for all configurable options.
-
-Key variables:
-- `OPENAI_API_KEY` — required from Day 2
-- `CHUNK_SIZE` — token size per text chunk (default: 1000)
-- `CHUNK_OVERLAP` — overlap between chunks (default: 200)
-- `TOP_K_RESULTS` — documents retrieved per query (default: 4)
-- `LLM_MODEL` — OpenAI model (default: gpt-4o-mini)
-
----
-
-*Built in public — daily commits, Day 1 through Day 7.*
+MIT
